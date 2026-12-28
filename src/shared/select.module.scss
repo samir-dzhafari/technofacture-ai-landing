@@ -1,0 +1,155 @@
+.root {
+	position: relative;
+
+	min-width: 0;
+}
+
+.label {
+	display: block;
+
+	margin-bottom: var(--space-8);
+}
+
+.trigger {
+	display: flex;
+
+	gap: var(--space-24);
+
+	align-items: center;
+	justify-content: space-between;
+
+	width: 100%;
+	min-height: var(--field-height);
+	padding: var(--field-padding-block) var(--field-padding-inline);
+
+	color: #111111;
+	text-align: left;
+
+	background: #f5f5f5;
+	border: 0;
+	border-bottom: 1px solid #888888;
+	border-radius: 0;
+
+	transition:
+		background 160ms ease,
+		box-shadow 160ms ease;
+}
+
+.trigger:hover {
+	background: #eeeeee;
+}
+
+.trigger:focus-visible,
+.open {
+	background: #ffffff;
+	outline: none;
+	box-shadow: inset 0 -2px 0 #111111;
+}
+
+.trigger:disabled {
+	cursor: not-allowed;
+
+	opacity: 0.5;
+}
+
+.placeholder {
+	color: #555555;
+}
+
+.value {
+	color: #111111;
+}
+
+.chevron {
+	flex-shrink: 0;
+
+	transition: transform 160ms ease;
+}
+
+.open .chevron {
+	transform: rotate(180deg);
+}
+
+.menu {
+	--menu-shift: -4px;
+
+	position: fixed;
+	z-index: 40;
+
+	padding: var(--space-8);
+	margin: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	list-style: none;
+
+	background: #ffffff;
+	border: 1px solid #cccccc;
+	box-shadow: 0 8px 20px #0000000a;
+	scrollbar-width: thin;
+
+	animation: menuEnter 160ms ease-out both;
+}
+
+.above {
+	--menu-shift: 4px;
+}
+
+@keyframes menuEnter {
+	from {
+		opacity: 0;
+
+		transform: translateY(var(--menu-shift));
+	}
+
+	to {
+		opacity: 1;
+
+		transform: none;
+	}
+}
+
+.option {
+	display: flex;
+
+	gap: var(--space-16);
+
+	align-items: center;
+	justify-content: space-between;
+
+	min-height: 48px;
+	padding: var(--space-12) var(--space-12);
+
+	font-size: 16px;
+	line-height: 1.4;
+
+	cursor: pointer;
+
+	border-bottom: 1px solid #eeeeee;
+}
+
+.option:last-child {
+	border-bottom: 0;
+}
+
+.active {
+	background: #f4f4f4;
+}
+
+.selected {
+	color: #bd1111;
+}
+
+.option svg {
+	flex-shrink: 0;
+}
+
+@media (width <= 600px) {
+	.trigger {
+		padding-inline: var(--space-16);
+	}
+
+	.menu {
+		padding: var(--space-4);
+	}
+}

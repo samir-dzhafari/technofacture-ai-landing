@@ -1,0 +1,58 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {DATA,MODEL,evaluate,sample,RULE_VERSION}=require('./engine.cjs');
+const base={1:'S2',2:['DOC'],3:['SPEED'],4:'M3',5:'D2',6:'T2',7:'O1',8:'E1',9:'P1',10:['PILOT']};
+function input(over={},method='HYB',outcome='MIX',company={industry:'MAN',size:'N2'}){
+ const vals={...base,...over};
+ return {...Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,{ids:Array.isArray(v)?v:[v],...(k==='1'&&DATA.questions[0].experience.stages.includes(v)?{method,outcome}:{}),comment:''}])),company};
+}
+const cases=[
+ ['R0 all unknown',null,0,{1:'SU',3:['U'],4:'MU',5:'DU',6:'TU',7:'OU',8:'EU',9:'PU',10:['U']}],
+ ['R1 observer no intent','OBS',1,{1:'S0',3:['NONE'],4:'M0',5:'D0',6:'T0',7:'ON',8:'E0',9:'P0',10:['NONE']}],
+ ['R1 observer data and intent','OBS',1,{1:'S1',4:'M2',5:'D1',6:'T0',7:'ON',8:'E0',9:'P0',10:['DATA']}],
+ ['R1 previous project stopped','OBS',1,{1:'S6',4:'M2',5:'D2',6:'T0',7:'ON',8:'E0',9:'P0',10:['NONE']}],
+ ['R2 industry','IND',2,{1:'S4',4:'M4',5:'D4',6:'T4',7:'O4',8:'E4',9:'P4',10:['NONE']}],
+ ['R3 vibe over data','VIBE',3,{1:'S3',5:'D1',7:'O1',9:'P2',10:['DATA']},'OWN'],
+ ['R4 partisans over data','PART',4,{1:'S3',4:'M1',5:'D1',7:'O2',9:'P2',10:['DATA']}],
+ ['R5 pilot','PILOT',5,{}],
+ ['R5 preliminary pilot','PILOT',5,{10:['NONE']}],
+ ['R5 pilot barrier','PILOT',5,{1:'S3',7:'O1',9:'P2',8:'E3',10:['PILOT']}],
+ ['R6 pragmatist with data barrier','PRAG',6,{1:'S3',5:'D1',6:'T3',7:'O2',8:'E3',9:'P2',10:['DATA']}],
+ ['R7 pilot fallback','PILOT',7,{1:'S3',7:'O1',8:'E1',9:'P2',10:['NONE']}],
+ ['R8 prag fallback','PRAG',8,{1:'S3',5:'D1',7:'O2',8:'E1',9:'P2',10:['NONE']}],
+ ['R8 scale incomplete economics','PRAG',8,{1:'S4',4:'M2',5:'D2',6:'T3',7:'O3',8:'E1',9:'P2',10:['NONE']}],
+ ['R6 sparse data unknown','PRAG',6,{1:'S3',4:'MU',5:'DU',6:'TU',7:'OU',8:'E2',9:'P2',10:['DATA']}],
+ ['R6 industrial criteria not met','PRAG',6,{1:'S4',4:'M4',5:'D1',6:'T4',7:'O4',8:'E4',9:'P4',10:['DATA']}],
+];
+const fixtures=[];
+for(const [name,id,rule,over,method] of cases){
+ const a=input(over,method),r=evaluate(a);
+ assert.equal(r.status,'ok',name);assert.equal(r.archetype_id,id,name);assert.equal(r.matched_rule,rule,name);assert.equal(r.rule_version,'tf-ai-v4');
+ fixtures.push({name,answers:a,expected:r});console.log(name,r.archetype_id,r.matched_rule,r.confidence,r.profile_index,r.priorities.join(','),r.data_focus);
+}
+assert.deepEqual(new Set(Object.keys(MODEL.profiles)),new Set(['OBS','PILOT','PART','VIBE','PRAG','IND']));
+assert.deepEqual(new Set(fixtures.map(x=>x.expected.archetype_id)),new Set([null,...Object.keys(MODEL.profiles)]));
+assert.deepEqual(new Set(fixtures.map(x=>x.expected.matched_rule)),new Set([0,1,2,3,4,5,6,7,8]));
+assert.deepEqual(JSON.parse(fs.readFileSync(__dirname+'/profiles.json','utf8')),MODEL.profiles);
+assert.equal(fixtures[0].expected.profile_index,null);
+assert.equal(fixtures[8].expected.confidence,'preliminary');
+assert.equal(fixtures[2].expected.data_focus,true);
+assert.notEqual(fixtures[1].expected.profile.action,fixtures[2].expected.profile.action);
+assert.equal(fixtures[10].expected.data_focus,true);
+assert.equal(fixtures[14].expected.profile_index,null);
+assert.deepEqual(fixtures[14].expected.unknown_barriers,['D']);
+const s=sample(),r=evaluate(s);
+assert.deepEqual(r.scores,{M:3,D:2,T:2,O:1,E:1,P:1});
+assert.deepEqual(r.strengths,['M']);assert.deepEqual(r.priorities,['O','E','P']);assert.equal(r.profile_index,42);
+let a=structuredClone(s);a.company={industry:'FIN',size:'N4'};assert.deepEqual(evaluate(a).scores,r.scores);assert.equal(evaluate(a).archetype_id,r.archetype_id);
+a=structuredClone(s);a[1].outcome='NEG';a[1].comment='Комментарий';assert.equal(evaluate(a).archetype_id,r.archetype_id);
+a=structuredClone(s);delete a.company;assert.equal(evaluate(a).status,'invalid');
+a=structuredClone(s);delete a[1].method;assert.equal(evaluate(a).status,'invalid');
+a=structuredClone(s);a[2].ids=['NONE','DOC'];assert.equal(evaluate(a).status,'invalid');
+a=structuredClone(s);a[3].ids=['COST','REV','NEW'];assert.equal(evaluate(a).status,'invalid');
+a=structuredClone(s);a[2].ids=['DOC','DOC'];assert.equal(evaluate(a).status,'invalid');
+a=input({1:'S0',4:'M0',9:'P2'});assert.equal(evaluate(a).status,'requires_confirmation');let conf=evaluate(a,{confirmConflict:true});assert.equal(conf.confidence,'preliminary');assert.equal(conf.conflict,true);
+fixtures.push({name:'sample',answers:s,expected:r},{name:'conflict confirmation',answers:a,options:{confirmConflict:true},expected:conf});
+fs.writeFileSync(__dirname+'/test-fixtures.json',JSON.stringify(fixtures,null,2)+'\n');
+console.log('PASS: all six archetypes, every rule 0–8, data focus, score, unknowns, segmentation invariance, validation and confirmation.');

@@ -1,0 +1,294 @@
+.section {
+	--expert-padding: var(--space-24);
+	--expert-radius: 32px;
+
+	padding: var(--space-32);
+	margin-top: var(--section-space);
+
+	background: #eeeeee;
+	border: 1px solid #dddddd;
+	border-radius: 22px;
+}
+
+.section [hidden] {
+	display: none;
+}
+
+.section h2 {
+	margin: 0 0 var(--space-16);
+
+	font-size: clamp(28px, 3.4vw, 48px);
+	font-weight: 600;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+}
+
+.section .intro {
+	max-width: 940px;
+	margin-bottom: var(--space-32);
+
+	font-size: 18px;
+	line-height: 28px;
+	color: #555555;
+}
+
+.grid {
+	display: grid;
+
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
+
+	gap: var(--space-24);
+
+	align-items: start;
+}
+
+.expert {
+	min-width: 0;
+	padding: var(--expert-padding);
+
+	color: #ffffff;
+
+	background: #111111;
+	border-radius: var(--expert-radius);
+}
+
+.photo {
+	display: block;
+	object-fit: cover;
+	object-position: center 35%;
+
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1.15;
+
+	border-radius: calc(var(--expert-radius) - var(--expert-padding));
+}
+
+.section .name {
+	margin: var(--space-24) 0 var(--space-8);
+
+	font-size: 28px;
+	font-weight: 500;
+	line-height: 32px;
+}
+
+.section .position {
+	margin-bottom: var(--space-8);
+
+	color: #dddddd;
+}
+
+.note {
+	font-size: 13px;
+	line-height: 20px;
+	color: #666666;
+}
+
+.expert .note {
+	color: #bbbbbb;
+}
+
+.agenda {
+	padding-top: var(--space-24);
+	margin-top: var(--space-24);
+
+	border-top: 1px solid #555555;
+}
+
+.agenda ul {
+	padding-left: var(--space-24);
+	margin: var(--space-16) 0 0;
+}
+
+.agenda li {
+	margin-top: var(--space-12);
+}
+
+.booking {
+	min-width: 0;
+	padding: var(--space-32);
+
+	background: #ffffff;
+	border: 1px solid #dddddd;
+	border-radius: 18px;
+}
+
+.section .booking h3 {
+	margin: 0 0 var(--space-16);
+
+	font-size: 28px;
+	font-weight: 500;
+	line-height: 32px;
+}
+
+.section .description {
+	margin-bottom: var(--space-24);
+
+	color: #666666;
+}
+
+.dates,
+.times {
+	display: grid;
+
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+
+	gap: var(--space-8);
+
+	padding: 0;
+	margin: 0;
+
+	border: 0;
+}
+
+.times {
+	margin-top: var(--space-12);
+}
+
+.section .times + .note {
+	margin: var(--space-16) 0 0;
+}
+
+.option {
+	position: relative;
+
+	display: grid;
+
+	gap: var(--space-8);
+
+	place-items: center;
+
+	min-width: 0;
+	padding: var(--space-12) var(--space-4);
+
+	font-size: 14px;
+	line-height: 20px;
+	color: #111111;
+
+	background: #f4f4f4;
+	border: 1px solid #dddddd;
+	border-radius: 10px;
+}
+
+.option b {
+	font-size: 28px;
+	font-weight: 500;
+	line-height: 32px;
+}
+
+.option:hover:not(:disabled) {
+	border-color: #111111;
+}
+
+.option[aria-pressed='true'] {
+	color: #ffffff;
+
+	background: #111111;
+	border-color: #111111;
+}
+
+.option[aria-pressed='true']::after {
+	position: absolute;
+	bottom: 4px;
+	left: calc(50% - 2.5px);
+
+	width: 5px;
+	height: 5px;
+
+	content: '';
+
+	background: #fd1f1f;
+	border-radius: 50%;
+}
+
+.section :is(button, a):focus-visible {
+	outline: 2px solid #fd1f1f;
+	outline-offset: 3px;
+	box-shadow: none;
+}
+
+.contacts {
+	padding-top: var(--space-24);
+	margin-top: var(--space-24);
+
+	border-top: 1px solid #dddddd;
+}
+
+.demoFields {
+	display: grid;
+
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+
+	gap: var(--space-16);
+}
+
+.demoFields label {
+	display: grid;
+
+	gap: var(--space-8);
+
+	align-content: start;
+
+	min-width: 0;
+}
+
+.demoFields [aria-invalid='true'] {
+	border-bottom-color: #b10e0e;
+}
+
+.section .demoMessage {
+	padding: var(--space-16) var(--space-24);
+	margin: var(--space-24) 0 0;
+
+	background: #f4f4f4;
+	border-left: 3px solid #fd1f1f;
+}
+
+@media (width <= 850px) {
+	.grid {
+		grid-template-columns: 1fr;
+	}
+}
+@media (width <= 560px) {
+	.section {
+		padding: var(--space-16);
+	}
+
+	.booking {
+		padding: var(--space-16);
+	}
+
+	.expert {
+		--expert-padding: var(--space-16);
+		--expert-radius: 24px;
+	}
+
+	.section .intro {
+		font-size: 16px;
+		line-height: 24px;
+	}
+
+	.dates,
+	.times {
+		gap: var(--space-4);
+	}
+
+	.option {
+		padding-inline: var(--space-4);
+
+		font-size: 12px;
+	}
+
+	.option b {
+		font-size: 24px;
+	}
+
+	.demoFields {
+		grid-template-columns: 1fr;
+	}
+}
+@media print {
+	.section {
+		display: none;
+	}
+}

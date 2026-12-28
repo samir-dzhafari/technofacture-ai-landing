@@ -1,0 +1,102 @@
+(function(){
+const keys=['M','D','T','O','E','P'];
+const profiles={
+  "OBS": {
+    "name": "AI-наблюдатели",
+    "slogan": "Пока ИИ набирает обороты, вы выбираете, с чего начать.",
+    "description": "По вашим ответам активное внедрение ИИ пока не подтверждено. Возможно, компания изучает варианты или пересматривает прошлый опыт.",
+    "action": "Выберите один-два повторяющихся процесса с измеримой проблемой; проверьте, где ИИ может дать практическую пользу.",
+    "art": "◉",
+    "tag": "Поиск отправной точки"
+  },
+  "PILOT": {
+    "name": "Вечные пилоты",
+    "slogan": "Пилотов столько, что пора открывать собственную авиакомпанию.",
+    "description": "Ваш профиль близок к экспериментальному этапу. Проверьте критерии, по которым пилоты переходят в устойчивую эксплуатацию.",
+    "action": "Сравните пилоты по эффекту, определите требования к надежности и критерии приемки.",
+    "art": "➤",
+    "tag": "Эксперименты"
+  },
+  "PART": {
+    "name": "AI-партизаны",
+    "slogan": "ИИ внедряется. Руководство, возможно, даже в курсе.",
+    "description": "Инициативы развиваются локально; координация на уровне компании пока ограничена.",
+    "action": "Соберите реестр инициатив, определите владельцев и общие правила качества, доступа и оценки эффекта.",
+    "art": "✦",
+    "tag": "Локальные инициативы"
+  },
+  "VIBE": {
+    "name": "Вайб-инженеры",
+    "slogan": "Работает? Не трогай. Упало? Спроси у того, кто собирал.",
+    "description": "Вы внедряли ИИ своими силами; по вашим ответам эксплуатация опирается на ограниченные или ручные практики.",
+    "action": "Проверьте документацию, тестирование, доступы, мониторинг и ответственность за решения.",
+    "art": "⌘",
+    "tag": "Собственная разработка"
+  },
+  "PRAG": {
+    "name": "AI-прагматики",
+    "slogan": "Сначала ROI. Потом вау.",
+    "description": "Ваш профиль близок к внедрению ИИ ради практического бизнес-эффекта.",
+    "action": "Свяжите операционные метрики со стоимостью результата, учитывайте затраты и масштабируйте подтвержденные сценарии.",
+    "art": "◎",
+    "tag": "Бизнес-эффект"
+  },
+  "IND": {
+    "name": "AI-промышленники",
+    "slogan": "Пока остальные запускают пилоты, вы обсуждаете SLA.",
+    "description": "Ваш профиль близок к устойчивому внедрению и масштабированию AI-решений.",
+    "action": "Проверьте архитектурные ограничения, стоимость эксплуатации и повторное использование компонентов.",
+    "art": "▥",
+    "tag": "Устойчивая эксплуатация"
+  }
+};
+const axisQ={M:4,D:5,T:6,O:7,E:8,P:9};
+const axisBarriers={M:['SCEN','CHANGE','SKILL','PART'],D:['DATA'],T:['INT'],O:['SEC','PILOT'],E:['ROI','BUD'],P:['SCEN','PILOT']};
+const data=()=>globalThis.DATA;
+function question(id){return data().questions.find(q=>q.id===id)}
+function valid(q,v){
+ if(!v || !Array.isArray(v.ids) || v.ids.length===0 || v.ids.length>q.max)return false;
+ if(new Set(v.ids).size!==v.ids.length||v.ids.some(x=>!q.options.some(o=>o.id===x)))return false;
+ if(v.ids.some(x=>q.exclusive.includes(x))&&v.ids.length!==1)return false;
+ if(q.id===1&&q.experience.stages.includes(v.ids[0])&&(!q.experience.methods.some(o=>o.id===v.method)||!q.experience.outcomes.some(o=>o.id===v.outcome)))return false;
+ return true
+}
+function calculate(a){
+ const get=(k)=>a[k]?.ids?.[0]||null, set=(k)=>a[k]?.ids||[],score={};
+ keys.forEach(k=>{const opt=question(axisQ[k]).options.find(o=>o.id===get(axisQ[k]));score[k]=typeof opt?.score==='number'?opt.score:null});
+ const {M,D,T,O,E,P}=score,S=get(1),B=set(10),outcome=a[1]?.outcome||null,model=a[1]?.method||null;
+ const gte=(x,y)=>x!==null&&x>=y, lte=(x,y)=>x!==null&&x<=y, inc=(a,v)=>a.includes(v);
+ const isActive=['S2','S3','S4'].includes(S),active=S==='SU'?gte(P,1):isActive;
+ const intent=S==='S1'||gte(M,2)||(['S6','SU'].includes(S)&&set(3).some(v=>!['NONE','U'].includes(v)));
+ const lowO=lte(O,1),running=['S3','S4'].includes(S);
+ const early=['S0','S1','S6'].includes(S);
+ const conflict=(early&&gte(P,2))||(running&&(T===0||get(7)==='ON'));
+ let id,rule;
+ const pick=(v,n)=>{id=v;rule=n};
+ if(S==='SU'&&P===null&&M===null&&!intent)pick(null,0);
+ else if(!active)pick('OBS',1);
+ else if(S==='S4'&&gte(M,3)&&gte(D,2)&&gte(T,3)&&gte(O,3)&&gte(E,2)&&gte(P,3)&&!inc(B,'PILOT')&&!inc(B,'SEC'))pick('IND',2);
+ else if(model==='OWN'&&lowO&&(running||gte(P,2)))pick('VIBE',3);
+ else if(lte(M,1)&&(isActive||gte(P,1)))pick('PART',4);
+ else if(S==='S2'||(inc(B,'PILOT')&&(lowO||lte(P,1))))pick('PILOT',5);
+ else if((running||gte(P,2))&&gte(E,2))pick('PRAG',6);
+ else if(inc(B,'PILOT')||lowO||lte(P,1))pick('PILOT',7);
+ else pick('PRAG',8);
+ const known=keys.filter(k=>score[k]!==null),confidence=rule===8||S==='SU'||conflict||known.length<4||(id==='PILOT'&&S==='S2'&&!inc(B,'PILOT'))?'preliminary':'standard';
+ const dataFocus=lte(D,1)||inc(B,'DATA');
+ const status=k=>score[k]===null?(get(axisQ[k])?.endsWith('N')?'Не применимо':'Недостаточно информации'):data().axes[k].statuses[score[k]];
+ const info=k=>data().axes[k].rec[score[k]<=1?0:score[k]===2?1:2];
+ const barrier=k=>axisBarriers[k].some(x=>B.includes(x));
+ let priorities=known.filter(k=>score[k]<=2||barrier(k)).sort((x,y)=>Number(barrier(y))-Number(barrier(x))||score[x]-score[y]||keys.indexOf(x)-keys.indexOf(y)).slice(0,3);
+ if(priorities.length<2)priorities=priorities.concat(known.filter(k=>!priorities.includes(k)&&score[k]>=3).sort((x,y)=>score[x]-score[y]||keys.indexOf(x)-keys.indexOf(y)).slice(0,2-priorities.length));
+ const strengths=known.filter(k=>score[k]>=3).sort((x,y)=>score[y]-score[x]||keys.indexOf(x)-keys.indexOf(y)).slice(0,2);
+ let profile=id?{...profiles[id]}:{name:'Требуется уточнение',description:'Для определения архетипа уточните этап внедрения или глубину изменений процессов.',slogan:'',action:'Вернитесь к вопросам и уточните текущий этап.',tag:'Недостаточно информации',art:'?'};
+ if(id==='OBS'&&intent)profile.action='Определите владельца процесса, сценарий, критерии успеха и условия запуска или возобновления пилота.';
+ if(confidence==='preliminary'&&id==='IND')profile.description='Предварительно ваш профиль близок к промышленному внедрению. Подтвержденные ответы приведены в карте профиля; остальные направления требуют уточнения.';
+ if(id==='PRAG'&&!gte(E,2))profile.description='Предварительно ваш профиль близок к внедрению в рабочие процессы. Экономическое обоснование пока требует уточнения.';
+ if(id==='PILOT'&&S==='S2'&&!inc(B,'PILOT'))profile.description='Вы на этапе пилотных проектов. По ответам нельзя утверждать, что пилоты затянулись; важно определить условия перехода в эксплуатацию.';
+ return {id,rule,confidence,profile,score,known,conflict,intent,dataFocus,strengths,priorities,status,info,model,outcome,unknownBarriers:keys.filter(k=>score[k]===null&&barrier(k)),index:known.length>=4?Math.round(100*known.reduce((n,k)=>n+score[k],0)/(4*known.length)):null};
+}
+function sample(){const raw={1:'S2',2:['DOC','CS'],3:['SPEED','QUAL'],4:'M3',5:'D2',6:'T2',7:'O1',8:'E1',9:'P1',10:['PILOT','ROI']};return Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,{ids:Array.isArray(v)?v:[v],method:k==='1'?'HYB':undefined,outcome:k==='1'?'MIX':undefined,comment:''}]))}
+globalThis.MODEL={keys,profiles,valid,calculate,sample,axisQ};
+})();

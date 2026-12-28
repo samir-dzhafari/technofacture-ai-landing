@@ -1,0 +1,35 @@
+.fieldError {
+	margin: 0;
+
+	font-size: 14px;
+	line-height: 1.4;
+	color: #b10e0e;
+}
+
+.fieldHint {
+	margin: 0;
+
+	font-size: 14px;
+	line-height: 1.4;
+	color: #666666;
+}
+
+.field {
+	display: grid;
+
+	gap: var(--space-8);
+
+	align-content: start;
+
+	min-width: 0;
+}
+
+.form [aria-invalid='true'] {
+	border-bottom-color: #b10e0e;
+}
+
+.consentField {
+	display: grid;
+
+	gap: var(--space-8);
+}

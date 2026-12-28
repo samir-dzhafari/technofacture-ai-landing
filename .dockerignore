@@ -1,0 +1,14 @@
+node_modules
+.next
+.local
+.research
+.env*
+!.env.example
+*.log
+.*-output
+.audit*.json
+playwright-report
+test-results
+.npm
+tmp
+output

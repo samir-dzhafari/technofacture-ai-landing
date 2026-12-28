@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+dist
+coverage
+playwright-report
+test-results
+.research
+*.json
+*.svg
+*.yml
+.env*
+next-env.d.ts

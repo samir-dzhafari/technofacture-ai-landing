@@ -1,0 +1,32 @@
+{
+  "extends": "@ssheverev/ts-config/react.json",
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
+    "jsx": "preserve",
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "incremental": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "*.config.js",
+    ".prettierrc.js",
+    ".stylelintrc.js",
+    "next-env.d.ts",
+    ".next/types/**/*.ts",
+    "*.config.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

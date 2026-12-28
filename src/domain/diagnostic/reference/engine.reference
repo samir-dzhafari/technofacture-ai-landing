@@ -1,0 +1,45 @@
+'use strict';
+// Reference adapter for the v4 methodology (v3 questionnaire); Node.js, no dependencies.
+const DATA=require('./data.json');
+globalThis.DATA=DATA;
+require('./model.js');
+const MODEL=globalThis.MODEL;
+const RULE_VERSION='tf-ai-v4';
+function validate(a) {
+  const errors=[];
+  if(!a || typeof a!=='object' || Array.isArray(a)) return ['answers must be an object'];
+  for(const [key,field] of Object.entries(DATA.company)){
+    if(!field.options.some(o=>o.id===a.company?.[key])) errors.push('company.'+key);
+  }
+  for(const q of DATA.questions){
+    let v=a[q.id];
+    if(!MODEL.valid(q,v)){errors.push('Q'+q.id);continue;}
+    if(v.comment!==undefined && (typeof v.comment!=='string'||v.comment.length>500||(!q.comment&&v.comment.length)))errors.push('Q'+q.id+'.comment');
+    if(q.id===1&&!q.experience.stages.includes(v.ids[0])&&(v.method!=null||v.outcome!=null))errors.push('Q1.hidden_experience');
+  }
+  return errors;
+}
+function reason(r,a){
+  const stage=DATA.questions[0].options.find(o=>o.id===a[1].ids[0])?.label;
+  const st=a[1].ids[0]==='SU'?'':stage;
+  return ({
+  0:'Для выбора архетипа необходимо уточнить этап или глубину внедрения.',
+  1:st?(r.intent?'Указан этап «'+st+'» и есть намерение развивать ИИ.':'Указан этап «'+st+'»; активное внедрение не подтверждено.'):(r.intent?'Есть намерение развивать ИИ, этап требует уточнения.':'Не хватает подтверждения активного внедрения.'),
+  2:'Вы заявили масштабирование и подтвердили устойчивые практики управления, работы с данными, интеграции, эксплуатации и оценки эффекта.',
+  3:'Выбран собственный способ разработки, а эксплуатационный контроль ограничен.',
+  4:'Инициативы уже развиваются, но централизованное управление ограничено.',
+  5:st?'Указан этап «'+st+'» или отмечены сложности перехода в эксплуатацию.':'По вашим ответам переход к рабочей эксплуатации требует внимания.',
+  6:'ИИ используется в процессах, а оценка эффекта опирается на метрики.',
+  7:'По ответам остаются ограничения перехода к устойчивым рабочим процессам.',
+  8:'Это ближайший профиль по известным ответам; уточнение недостающих сведений может изменить результат.'
+  })[r.rule];
+}
+function evaluate(answers,{confirmConflict=false}={}){
+  const errors=validate(answers);
+  if(errors.length)return {status:'invalid',errors};
+  const r=MODEL.calculate(answers);
+  if(r.conflict&&!confirmConflict)return {status:'requires_confirmation',conflict:true};
+  return {status:'ok',rule_version:RULE_VERSION,archetype_id:r.id,matched_rule:r.rule,confidence:r.confidence,conflict:r.conflict,conflict_confirmed:r.conflict&&confirmConflict,profile:r.profile,reason:reason(r,answers),scores:r.score,known_count:r.known.length,profile_index:r.index,status_labels:Object.fromEntries(MODEL.keys.map(k=>[k,r.status(k)])),strengths:r.strengths,priorities:r.priorities,unknown_barriers:r.unknownBarriers,data_focus:r.dataFocus,axis_recommendations:Object.fromEntries(MODEL.keys.map(k=>[k,r.score[k]===null?null:r.info(k)])),research_segment:answers.company,experience:{method:r.model,outcome:r.outcome}};
+}
+function sample(){return {...MODEL.sample(),company:{industry:'MAN',size:'N2'}}}
+module.exports={DATA,MODEL,RULE_VERSION,validate,evaluate,sample};

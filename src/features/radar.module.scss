@@ -1,0 +1,175 @@
+.layout {
+	display: grid;
+
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+
+	gap: var(--space-32);
+
+	align-items: center;
+
+	margin-block: var(--space-32);
+}
+
+.figure {
+	min-width: 0;
+	margin: 0;
+}
+
+.figure svg {
+	display: block;
+
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.grid {
+	fill: none;
+	stroke: #dedede;
+	stroke-width: 1;
+}
+
+.spoke {
+	stroke: #dedede;
+	stroke-width: 1;
+}
+
+.area {
+	fill: #d5121214;
+	stroke: #d51212;
+	stroke-linejoin: round;
+	stroke-width: 2;
+}
+
+.incompleteArea {
+	fill: #d5121214;
+}
+
+.segment {
+	stroke: #d51212;
+	stroke-width: 2;
+}
+
+.gapSegment {
+	stroke: #d51212;
+	stroke-dasharray: 5 4;
+	stroke-width: 2;
+}
+
+.unknownPoint {
+	fill: #ffffff;
+	stroke: #d51212;
+	stroke-width: 2;
+}
+
+.point {
+	fill: #d51212;
+	stroke: #ffffff;
+	stroke-width: 2;
+}
+
+.incomplete {
+	display: grid;
+
+	gap: var(--space-8);
+
+	max-width: 350px;
+	padding-left: var(--space-16);
+	margin: 0 auto var(--space-24);
+
+	font-size: 13px;
+	line-height: 1.5;
+	color: #555555;
+
+	border-left: 2px solid #cccccc;
+}
+
+.incomplete strong {
+	font-size: 15px;
+	font-weight: 600;
+	color: #222222;
+}
+
+.unknownLabel {
+	font-size: 15px;
+
+	fill: #666666;
+}
+
+.label {
+	font-size: 20px;
+
+	fill: #333333;
+}
+
+.caption {
+	max-width: 350px;
+	margin: var(--space-8) auto 0;
+
+	font-size: 13px;
+	color: #555555;
+}
+
+.statuses {
+	margin: 0;
+}
+
+.statuses > div {
+	padding: var(--space-16) 0;
+
+	border-bottom: 1px solid #dddddd;
+}
+
+.statuses > div:last-child {
+	border-bottom: 0;
+}
+
+.statuses dt {
+	display: flex;
+
+	gap: var(--space-12);
+
+	align-items: baseline;
+
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.statuses dd {
+	margin: var(--space-8) 0 0 var(--space-32);
+
+	font-size: 14px;
+	color: #555555;
+}
+
+.marker {
+	font-size: 12px;
+	font-weight: 400;
+	color: #666666;
+}
+
+@media (width <= 768px) {
+	.layout {
+		grid-template-columns: 1fr;
+
+		gap: var(--space-24);
+	}
+
+	.figure {
+		width: 100%;
+		max-width: 540px;
+		margin-inline: auto;
+	}
+
+	.label {
+		font-size: 24px;
+	}
+
+	.unknownLabel {
+		font-size: 18px;
+	}
+
+	.statuses > div {
+		padding: var(--space-16) 0;
+	}
+}

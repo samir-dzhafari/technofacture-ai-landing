@@ -1,0 +1,220 @@
+.root {
+	position: relative;
+
+	min-width: 0;
+}
+
+.label {
+	display: block;
+
+	margin-bottom: var(--space-8);
+}
+
+.trigger {
+	display: flex;
+
+	gap: var(--space-16);
+
+	align-items: center;
+	justify-content: space-between;
+
+	width: 100%;
+	min-height: var(--field-height);
+	padding: var(--field-padding-block) var(--field-padding-inline);
+
+	color: #111111;
+	text-align: left;
+
+	background: #f5f5f5;
+	border: 0;
+	border-bottom: 1px solid #888888;
+	border-radius: 0;
+
+	transition:
+		background 160ms ease,
+		box-shadow 160ms ease;
+}
+
+.trigger:hover {
+	background: #eeeeee;
+}
+
+.trigger:focus-visible,
+.open {
+	background: #ffffff;
+	box-shadow: inset 0 -2px 0 #111111;
+}
+
+.trigger svg {
+	flex-shrink: 0;
+}
+
+.placeholder {
+	color: #555555;
+}
+
+.calendar {
+	position: fixed;
+	z-index: 40;
+
+	padding: var(--space-12);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	background: #ffffff;
+	border: 1px solid #cccccc;
+	box-shadow: 0 8px 20px #0000000a;
+
+	animation: appear 160ms ease-out both;
+}
+
+.above {
+	--shift: 4px;
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+
+		transform: translateY(var(--shift, -4px));
+	}
+
+	to {
+		opacity: 1;
+
+		transform: none;
+	}
+}
+
+.monthNavigation {
+	display: grid;
+
+	grid-template-columns: 36px 1fr 36px;
+
+	gap: var(--space-4);
+
+	align-items: center;
+
+	font-size: 15px;
+	text-align: center;
+}
+
+.monthNavigation button {
+	min-height: 36px;
+	padding: 0;
+
+	font-size: 28px;
+
+	background: transparent;
+	border: 0;
+}
+
+.calendar table {
+	width: 100%;
+
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.calendar th {
+	height: 32px;
+
+	font-size: 12px;
+	font-weight: 400;
+	color: #666666;
+}
+
+.calendar td {
+	padding: var(--space-4);
+
+	text-align: center;
+}
+
+.calendar td button {
+	width: 100%;
+	min-height: 36px;
+	padding: var(--space-4) 0;
+
+	font-size: 14px;
+
+	background: transparent;
+	border: 0;
+	border-radius: 50%;
+}
+
+.calendar button:not(:disabled):hover {
+	background: #f1f1f1;
+}
+
+.calendar td button[aria-current='date'] {
+	color: #bd1111;
+}
+
+.calendar td button.selectedDay {
+	color: #ffffff;
+
+	background: #d51212;
+}
+
+.calendar td .selectedDay:not(:disabled):hover {
+	background: #bd1111;
+}
+
+.calendar button:focus-visible {
+	box-shadow: inset 0 0 0 2px #111111;
+}
+
+.calendar button:disabled {
+	color: #aaaaaa;
+
+	opacity: 1;
+}
+
+.calendarHint {
+	margin: var(--space-12) 0 0;
+
+	font-size: 12px;
+	color: #666666;
+}
+
+.timeRoot {
+	min-width: 0;
+}
+
+.timeControl {
+	display: grid;
+
+	grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+
+	align-items: start;
+
+	background: #f5f5f5;
+}
+
+.timeControl label {
+	position: absolute;
+
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.separator {
+	display: grid;
+
+	align-items: center;
+
+	height: 56px;
+
+	text-align: center;
+
+	border-bottom: 1px solid #888888;
+}
+
+@media (width <= 600px) {
+	.trigger {
+		padding-inline: var(--space-16);
+	}
+}
