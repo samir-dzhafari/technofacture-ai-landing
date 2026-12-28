@@ -2,19 +2,21 @@
 
 import {useEffect, useRef, useState} from 'react';
 
+import {useRouter} from 'next/navigation';
+
 import styles from './diagnostic.module.scss';
 
 import {DATA} from '@/domain/diagnostic/questionnaire';
 import type {Answer, Answers} from '@/domain/diagnostic/types';
 import {track} from '@/shared/analytics';
 import {apiFetch} from '@/shared/api';
-import {sitePath} from '@/shared/deployment';
 import Select from '@/shared/Select';
 
 const empty = () => ({company: {industry: '', size: ''}}) as Answers;
 const storageKey = 'tf-ai-v4-draft';
 const navigationStorageKey = `${storageKey}-navigation`;
 export default function Questionnaire() {
+	const router = useRouter();
 	const [answers, setAnswers] = useState<Answers>(empty);
 	const [step, setStep] = useState(0);
 	const [lastVisitedStep, setLastVisitedStep] = useState(0);
@@ -182,7 +184,7 @@ export default function Questionnaire() {
 			if (!response.ok || data.status !== 'ok')
 				throw new Error('Проверьте ответы. Если ошибка повторится, попробуйте позже.');
 			track('complete');
-			window.location.assign(sitePath('/result'));
+			router.push('/result');
 		} catch (e) {
 			setError(
 				e instanceof Error ? e.message : 'Не удалось получить результат. Ответы сохранены, попробуйте снова.',

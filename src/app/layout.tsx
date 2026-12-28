@@ -20,8 +20,9 @@ const suisse = localFont({
 	display: 'swap',
 });
 const url = process.env.PUBLIC_URL || 'http://localhost:3000';
+const staticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
 const previewImage = new URL(
-	isStaticPreview ? sitePath('/images/opengraph-image.png') : '/opengraph-image',
+	isStaticPreview || staticExport ? sitePath('/images/opengraph-image.png') : '/opengraph-image',
 	new URL(url).origin,
 ).href;
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 	description: isStaticPreview
 		? 'Статическое превью проекта Технофактуры: главная и демонстрационный отчёт. Диагностика и отправка заявок недоступны.'
 		: '10 вопросов о работе компании с ИИ. Получите профиль, рекомендации и план на 90 дней. Отчёт можно читать и скачать бесплатно, без регистрации.',
-	alternates: {canonical: isStaticPreview ? null : '/'},
+	alternates: {canonical: isStaticPreview ? null : staticExport ? url : '/'},
 	...(isStaticPreview ? {robots: {index: false, follow: false}} : {}),
 	openGraph: {
 		title: 'ИИ без иллюзий — 2027',

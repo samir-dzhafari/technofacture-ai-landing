@@ -8,8 +8,10 @@ const workspace = path.join(root, 'tmp/pages-build');
 const output = path.join(root, 'out');
 const diagnosticEnabled = process.env.PAGES_DIAGNOSTIC_ENABLED === 'true';
 const diagnosticApi = process.env.NEXT_PUBLIC_DIAGNOSTIC_API_URL || '';
+
 if (diagnosticEnabled) {
 	const endpoint = new URL(diagnosticApi);
+
 	if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)
 		throw new Error('Enabled diagnostics require a clean HTTPS NEXT_PUBLIC_DIAGNOSTIC_API_URL.');
 }
@@ -34,6 +36,7 @@ await rm(path.join(workspace, 'src/app/api'), {recursive: true, force: true});
 for (const route of ['diagnostic', 'result']) {
 	const directory = path.join(workspace, 'src/app', route);
 	await mkdir(directory, {recursive: true});
+
 	if (diagnosticEnabled && route === 'diagnostic') continue;
 	await writeFile(
 		path.join(directory, 'page.tsx'),
