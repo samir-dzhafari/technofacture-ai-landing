@@ -1,0 +1,27 @@
+.notice {
+	display: flex;
+
+	flex-wrap: wrap;
+
+	gap: var(--space-8) var(--space-24);
+
+	width: 100%;
+	padding: var(--space-16) max(var(--page-gutter), calc((100% - var(--page-max)) / 2 + var(--page-gutter)));
+
+	font-size: 14px;
+	line-height: 20px;
+	color: #ffffff;
+
+	background: var(--ink);
+	border-bottom: 3px solid var(--red);
+}
+
+.notice strong {
+	font-weight: 600;
+}
+
+@media print {
+	.notice {
+		display: none;
+	}
+}

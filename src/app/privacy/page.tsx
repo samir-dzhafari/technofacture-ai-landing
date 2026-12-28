@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 
 import styles from '@/features/diagnostic.module.scss';
+import {sitePath} from '@/shared/deployment';
 
 export const metadata: Metadata = {title: 'Обработка данных | ИИ без иллюзий', robots: {index: false}};
 export default function Privacy() {
@@ -23,7 +24,7 @@ export default function Privacy() {
 				Этот текст описывает текущую реализацию и требует юридического утверждения перед сбором реальных
 				персональных данных.
 			</p>
-			<a href="/">На главную</a>
+			<a href={sitePath('/')}>На главную</a>
 		</main>
 	);
 }

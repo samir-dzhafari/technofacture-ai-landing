@@ -7,6 +7,7 @@ import type {ReactNode} from 'react';
 import styles from './meeting-section.module.scss';
 import formStyles from './request-forms.module.scss';
 
+import {isStaticPreview, sitePath} from '@/shared/deployment';
 import {validPhone} from '@/shared/phone';
 import PhoneInput from '@/shared/PhoneInput';
 import {nextRussianWorkingDates} from '@/shared/russian-working-calendar';
@@ -50,6 +51,8 @@ export default function MeetingSection({
 	const selectedDate = date ?? demoDate;
 	const selectedTime = time ?? demoTime;
 	useEffect(() => {
+		if (isStaticPreview) return;
+
 		setNow(Date.now());
 		const timer = setInterval(() => setNow(Date.now()), 60000);
 
@@ -67,6 +70,20 @@ export default function MeetingSection({
 		setDemoTime(value);
 		onTimeChange?.(value);
 	}
+
+	if (isStaticPreview)
+		return (
+			<section
+				className={styles.section}
+				id="meeting"
+			>
+				<h2>Обсуждение с экспертом</h2>
+				<p className={styles.intro}>
+					В статическом превью запись на встречу и отправка контактов недоступны. Вы просматриваете пример
+					отчёта с демонстрационными данными.
+				</p>
+			</section>
+		);
 
 	return (
 		<section
@@ -94,7 +111,7 @@ export default function MeetingSection({
 						decoding="async"
 						height="520"
 						loading="lazy"
-						src="/images/expert-demo.jpg"
+						src={sitePath('/images/expert-demo.jpg')}
 						width="598"
 					/>
 					<h3 className={styles.name}>Иван Иванов</h3>
@@ -240,8 +257,9 @@ export default function MeetingSection({
 								</label>
 							</div>
 							<p className={styles.demoMessage}>
-								Это демонстрация: заявка не отправляется. <a href="/diagnostic">Пройдите диагностику</a>
-								, чтобы обсудить свой результат с экспертом.
+								Это демонстрация: заявка не отправляется.{' '}
+								<a href={sitePath('/diagnostic')}>Пройдите диагностику</a>, чтобы обсудить свой
+								результат с экспертом.
 							</p>
 						</div>
 					)}

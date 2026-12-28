@@ -12,6 +12,7 @@ import {DATA} from '@/domain/diagnostic/questionnaire';
 import {axisNames} from '@/domain/diagnostic/questionnaire';
 import type {Answers} from '@/domain/diagnostic/types';
 import type {Axis, DiagnosticResult} from '@/domain/diagnostic/types';
+import {apiFetch} from '@/shared/api';
 import Disclosure from '@/shared/Disclosure';
 import {downloadPdf} from '@/shared/download';
 
@@ -68,7 +69,7 @@ export default function Report({demo = false, captchaEnabled = false}: {demo?: b
 	const [reset, setReset] = useState(false);
 	useEffect(() => {
 		const controller = new AbortController();
-		void fetch(demo ? '/api/demo' : '/api/result', {signal: controller.signal})
+		void apiFetch(demo ? '/api/demo' : '/api/result', {signal: controller.signal})
 			.then(async (response) => {
 				if (!response.ok) throw new Error('Результат недоступен. Пройдите диагностику в этой вкладке.');
 

@@ -1,5 +1,7 @@
+import {apiFetch} from './api';
+
 export async function downloadPdf(snapshotId: string): Promise<void> {
-	const response = await fetch('/api/pdf', {headers: {'X-Result-Version': snapshotId}});
+	const response = await apiFetch('/api/pdf', {headers: {'X-Result-Version': snapshotId}});
 
 	if (!response.ok) throw new Error('Не удалось скачать PDF. Возможно, срок доступа истёк. Обновите диагностику.');
 	const blob = await response.blob();

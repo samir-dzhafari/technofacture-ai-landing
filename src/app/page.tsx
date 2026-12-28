@@ -2,6 +2,7 @@ import HeroPreview from './HeroPreview';
 import styles from './page.module.scss';
 
 import BrandBackground from '@/shared/BrandBackground';
+import {isStaticPreview, sitePath} from '@/shared/deployment';
 import Disclosure from '@/shared/Disclosure';
 
 export default function Home() {
@@ -12,19 +13,21 @@ export default function Home() {
 			className={styles.wrap}
 			id="content"
 		>
-			<script
-				dangerouslySetInnerHTML={{
-					__html: JSON.stringify({
-						'@context': 'https://schema.org',
-						'@type': 'WebPage',
-						name: 'ИИ без иллюзий — 2027',
-						url,
-						description: 'Диагностика готовности бизнеса к внедрению ИИ',
-						publisher: {'@type': 'Organization', name: 'Технофактура', url: 'https://technofacture.ru'},
-					}).replace(/</g, '\\u003c'),
-				}}
-				type="application/ld+json"
-			/>
+			{!isStaticPreview && (
+				<script
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify({
+							'@context': 'https://schema.org',
+							'@type': 'WebPage',
+							name: 'ИИ без иллюзий — 2027',
+							url,
+							description: 'Диагностика готовности бизнеса к внедрению ИИ',
+							publisher: {'@type': 'Organization', name: 'Технофактура', url: 'https://technofacture.ru'},
+						}).replace(/</g, '\\u003c'),
+					}}
+					type="application/ld+json"
+				/>
+			)}
 			<section className={styles.hero}>
 				<div className={styles.heroGrid}>
 					<div className={styles.heroCopy}>
@@ -40,28 +43,38 @@ export default function Home() {
 							<span className={styles.titleLine}>в вашей компании?</span>
 						</h1>
 						<p className={styles.intro}>
-							Ответьте на 10 вопросов о работе компании с ИИ. В конце получите профиль и план на ближайшие
-							90 дней.
+							{isStaticPreview
+								? 'Посмотрите пример профиля компании и плана на 90 дней. Это демонстрационные данные; прохождение диагностики в превью недоступно.'
+								: 'Ответьте на 10 вопросов о работе компании с ИИ. В конце получите профиль и план на ближайшие 90 дней.'}
 						</p>
 						<div className={styles.actions}>
 							<a
 								className="button"
-								href="/diagnostic"
+								href={sitePath(isStaticPreview ? '/demo/' : '/diagnostic')}
 							>
-								Пройти диагностику <span aria-hidden="true">↗</span>
+								{isStaticPreview ? 'Посмотреть пример отчёта' : 'Пройти диагностику'}{' '}
+								<span aria-hidden="true">↗</span>
 							</a>
 							<a
 								className={`${styles.textAction} textLink`}
-								href="/demo"
+								href={isStaticPreview ? '#method' : sitePath('/demo')}
 							>
-								<span className="linkLabel">Как выглядит результат</span>
+								<span className="linkLabel">
+									{isStaticPreview ? 'О диагностике' : 'Как выглядит результат'}
+								</span>
 								<span aria-hidden="true">↗</span>
 							</a>
 						</div>
 						<p className={styles.note}>
-							Бесплатно, без регистрации.
-							<br />
-							Контакты оставлять необязательно.
+							{isStaticPreview ? (
+								'Пример отчёта можно сохранить в PDF через печать браузера.'
+							) : (
+								<>
+									Бесплатно, без регистрации.
+									<br />
+									Контакты оставлять необязательно.
+								</>
+							)}
 						</p>
 					</div>
 					<HeroPreview />
@@ -121,14 +134,16 @@ export default function Home() {
 					сразу на сайте
 				</h2>
 				<p>
-					Читайте отчёт онлайн или скачайте PDF. Если удобнее получить его на почту, оставьте email. Здесь же
-					можно запросить встречу с экспертом.
+					{isStaticPreview
+						? 'В превью доступен демонстрационный отчёт. Его можно прочитать онлайн и сохранить в PDF через печать браузера. Отправка на почту и запись на встречу недоступны.'
+						: 'Читайте отчёт онлайн или скачайте PDF. Если удобнее получить его на почту, оставьте email. Здесь же можно запросить встречу с экспертом.'}
 				</p>
 				<a
 					className="button"
-					href="/diagnostic"
+					href={sitePath(isStaticPreview ? '/demo/' : '/diagnostic')}
 				>
-					Начать диагностику <span aria-hidden="true">↗</span>
+					{isStaticPreview ? 'Посмотреть пример отчёта' : 'Начать диагностику'}{' '}
+					<span aria-hidden="true">↗</span>
 				</a>
 			</section>
 			<section

@@ -4,10 +4,11 @@ import {useEffect, useState} from 'react';
 
 import {usePathname} from 'next/navigation';
 
+import {isStaticPreview, normalizePathname, sitePath} from './deployment';
 import styles from './header-demo.module.scss';
 
 export default function Header() {
-	const demo = usePathname() === '/demo';
+	const demo = normalizePathname(usePathname()) === '/demo';
 	const [scrolled, setScrolled] = useState(false);
 
 	useEffect(() => {
@@ -23,12 +24,12 @@ export default function Header() {
 			<a
 				aria-label="Технофактура — главная"
 				className="logoLink"
-				href="/"
+				href={sitePath('/')}
 			>
 				<img
 					alt="Технофактура"
 					height="32"
-					src="/images/logo.png"
+					src={sitePath('/images/logo.png')}
 					width="188"
 				/>
 			</a>
@@ -69,17 +70,25 @@ export default function Header() {
 				>
 					<a
 						className="textLink headerAbout"
-						href="/#method"
+						href={sitePath('/#method')}
 					>
 						<span className="linkLabel">О диагностике</span>
 					</a>
 					<a
 						className="headerPrimary"
-						href="/diagnostic"
+						href={sitePath(isStaticPreview ? '/demo/' : '/diagnostic')}
 					>
-						<span className="headerLabelFull">Пройти диагностику</span>
+						<span className="headerLabelFull">
+							{isStaticPreview ? 'Посмотреть демо' : 'Пройти диагностику'}
+						</span>
 						<span className="headerLabelCompact">
-							Начать<span className="srOnly"> диагностику</span>
+							{isStaticPreview ? (
+								'Демо'
+							) : (
+								<>
+									Начать<span className="srOnly"> диагностику</span>
+								</>
+							)}
 						</span>
 						<span
 							aria-hidden="true"

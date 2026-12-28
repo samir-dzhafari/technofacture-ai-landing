@@ -8,6 +8,7 @@ import styles from './diagnostic.module.scss';
 import MeetingSection from './MeetingSection';
 import formStyles from './request-forms.module.scss';
 
+import {apiFetch} from '@/shared/api';
 import Captcha from '@/shared/Captcha';
 import DatePicker from '@/shared/DatePicker';
 import {downloadPdf} from '@/shared/download';
@@ -181,8 +182,15 @@ export default function RequestForms({
 		)
 			return;
 		const id = setInterval(() => {
-			void fetch(`/api/requests?id=${encodeURIComponent(status.requestId)}`)
-				.then((r) => r.json())
+			void apiFetch(`/api/requests?id=${encodeURIComponent(status.requestId)}`)
+				.then((r) => {
+					if (r.status === 401) {
+						clearInterval(id);
+						throw new Error('Срок доступа истёк.');
+					}
+
+					return r.json();
+				})
 				.then((value: RequestStatus) => {
 					if (value.requestId) {
 						setStatus(value);
@@ -271,7 +279,7 @@ export default function RequestForms({
 			try {
 				sessionStorage.setItem(storageKey, JSON.stringify({key: key.current, body: serialized}));
 			} catch {}
-			const response = await fetch('/api/requests', {
+			const response = await apiFetch('/api/requests', {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
 				body: JSON.stringify({...(JSON.parse(serialized) as Record<string, unknown>), captchaToken}),

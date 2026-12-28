@@ -42,3 +42,14 @@ A full Pages deployment therefore requires moving those server capabilities to t
 frontend contract, or providing a separate runtime for the current Next.js API. Until that is agreed, a Pages build may
 only publish an explicitly identified demonstration. It must not expose server secrets or pretend to submit real forms.
 The existing Go PDF-email feature MR must also be deployed before that endpoint is available.
+
+## Static Pages preview
+
+`npm run build:pages` builds an isolated route tree under `tmp/pages-build` and writes static HTML/assets to `out`. The
+full local Next.js app and its API routes remain unchanged. The export includes home, demo and privacy pages;
+diagnostic/result routes explicitly state that the server workflow is unavailable. Analytics and submission forms are
+disabled in preview. PDF on the demo page uses browser printing.
+
+`PUBLIC_URL` and `NEXT_PUBLIC_BASE_PATH` come from `actions/configure-pages`; no server secrets are passed to this
+build. After CI verification, GitHub Actions uploads only `out` and deploys through the `github-pages` environment. The
+preview lives at https://samir-dzhafari.github.io/technofacture-ai-landing/.

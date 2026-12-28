@@ -3,10 +3,12 @@ import localFont from 'next/font/local';
 import type {ReactNode} from 'react';
 
 import './globals.scss';
+import {isStaticPreview, sitePath} from '@/shared/deployment';
 import Footer from '@/shared/Footer';
 import Header from '@/shared/Header';
 import Motion from '@/shared/Motion';
 import Scrollbars from '@/shared/Scrollbars';
+import StaticPreviewNotice from '@/shared/StaticPreviewNotice';
 import Tracking from '@/shared/Tracking';
 
 const suisse = localFont({
@@ -18,20 +20,28 @@ const suisse = localFont({
 	display: 'swap',
 });
 const url = process.env.PUBLIC_URL || 'http://localhost:3000';
+const previewImage = new URL(
+	isStaticPreview ? sitePath('/images/opengraph-image.png') : '/opengraph-image',
+	new URL(url).origin,
+).href;
 export const metadata: Metadata = {
 	metadataBase: new URL(url),
-	title: 'ИИ без иллюзий — 2027: диагностика готовности бизнеса',
-	description:
-		'10 вопросов о работе компании с ИИ. Получите профиль, рекомендации и план на 90 дней. Отчёт можно читать и скачать бесплатно, без регистрации.',
-	alternates: {canonical: '/'},
+	title: isStaticPreview
+		? 'ИИ без иллюзий — 2027: демонстрационное превью'
+		: 'ИИ без иллюзий — 2027: диагностика готовности бизнеса',
+	description: isStaticPreview
+		? 'Статическое превью проекта Технофактуры: главная и демонстрационный отчёт. Диагностика и отправка заявок недоступны.'
+		: '10 вопросов о работе компании с ИИ. Получите профиль, рекомендации и план на 90 дней. Отчёт можно читать и скачать бесплатно, без регистрации.',
+	alternates: {canonical: isStaticPreview ? null : '/'},
+	...(isStaticPreview ? {robots: {index: false, follow: false}} : {}),
 	openGraph: {
 		title: 'ИИ без иллюзий — 2027',
 		description: 'Как на самом деле устроен ИИ в вашей компании?',
 		locale: 'ru_RU',
 		type: 'website',
-		images: ['/opengraph-image'],
+		images: [previewImage],
 	},
-	twitter: {card: 'summary_large_image'},
+	twitter: {card: 'summary_large_image', images: [previewImage]},
 };
 export default function RootLayout({children}: {children: ReactNode}) {
 	return (
@@ -40,7 +50,7 @@ export default function RootLayout({children}: {children: ReactNode}) {
 			lang="ru"
 		>
 			<body>
-				<Tracking />
+				{!isStaticPreview && <Tracking />}
 				<Motion />
 				<Scrollbars />
 				<a
@@ -50,6 +60,7 @@ export default function RootLayout({children}: {children: ReactNode}) {
 					К содержанию
 				</a>
 				<Header />
+				{isStaticPreview && <StaticPreviewNotice />}
 				{children}
 				<Footer />
 			</body>

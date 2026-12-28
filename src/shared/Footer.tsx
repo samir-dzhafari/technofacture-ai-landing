@@ -2,8 +2,10 @@
 
 import {usePathname} from 'next/navigation';
 
+import {normalizePathname, sitePath} from './deployment';
+
 export default function Footer() {
-	if (usePathname() === '/demo')
+	if (normalizePathname(usePathname()) === '/demo')
 		return (
 			<footer>
 				<span>Технофактура · ИИ без иллюзий</span>
@@ -21,14 +23,14 @@ export default function Footer() {
 			</a>
 			<a
 				className="textLink footerAbout"
-				href="/#method"
+				href={sitePath('/#method')}
 			>
 				<span className="linkLabel">О диагностике</span>
 			</a>
 			<span>ИИ без иллюзий — 2027</span>
 			<a
 				className="textLink"
-				href="/privacy"
+				href={sitePath('/privacy')}
 			>
 				<span className="linkLabel">Обработка данных</span>
 			</a>

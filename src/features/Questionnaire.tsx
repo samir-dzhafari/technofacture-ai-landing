@@ -7,6 +7,8 @@ import styles from './diagnostic.module.scss';
 import {DATA} from '@/domain/diagnostic/questionnaire';
 import type {Answer, Answers} from '@/domain/diagnostic/types';
 import {track} from '@/shared/analytics';
+import {apiFetch} from '@/shared/api';
+import {sitePath} from '@/shared/deployment';
 import Select from '@/shared/Select';
 
 const empty = () => ({company: {industry: '', size: ''}}) as Answers;
@@ -164,7 +166,7 @@ export default function Questionnaire() {
 		setBusy(true);
 		setError('');
 		try {
-			const response = await fetch('/api/diagnostic', {
+			const response = await apiFetch('/api/diagnostic', {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
 				body: JSON.stringify({answers, confirmConflict}),
@@ -180,7 +182,7 @@ export default function Questionnaire() {
 			if (!response.ok || data.status !== 'ok')
 				throw new Error('Проверьте ответы. Если ошибка повторится, попробуйте позже.');
 			track('complete');
-			window.location.assign('/result');
+			window.location.assign(sitePath('/result'));
 		} catch (e) {
 			setError(
 				e instanceof Error ? e.message : 'Не удалось получить результат. Ответы сохранены, попробуйте снова.',

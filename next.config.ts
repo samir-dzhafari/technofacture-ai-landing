@@ -42,4 +42,18 @@ const config: NextConfig = {
 		]);
 	},
 };
+
+if (process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true' || process.env.NEXT_PUBLIC_STATIC_PREVIEW === 'true') {
+	config.output = 'export';
+	config.basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+	config.trailingSlash = true;
+	config.images = {unoptimized: true};
+
+	if (process.env.PAGES_WORKSPACE_ROOT) config.turbopack = {root: process.env.PAGES_WORKSPACE_ROOT};
+
+	delete config.headers;
+	delete config.serverExternalPackages;
+	delete config.outputFileTracingExcludes;
+}
+
 export default config;

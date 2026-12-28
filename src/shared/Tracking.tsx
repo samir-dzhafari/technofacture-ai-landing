@@ -2,10 +2,11 @@
 import {useEffect} from 'react';
 
 import {track} from './analytics';
+import {normalizePathname} from './deployment';
 
 export default function Tracking() {
 	useEffect(() => {
-		const path = window.location.pathname;
+		const path = normalizePathname(window.location.pathname);
 
 		if (path === '/') track('landing_view');
 
