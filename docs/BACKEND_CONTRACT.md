@@ -1,67 +1,68 @@
 # Backend integration
 
-The landing targets `inner/sheverev-backend` feature branch `feature/ai-diagnostic-pdf-email`, based on `dev`
-(`b0a9afb`). Deploy that backend before enabling the updated landing. Existing regular/MEETING submissions retain their
-contract.
+Target: `inner/sheverev-backend`, branch `feature/ai-diagnostic-pdf-email` from `dev` (`b0a9afb`),
+[MR !2](https://git.develophost.ru/inner/sheverev-backend/-/merge_requests/2). Deploy this revision and its explicit
+migration before enabling the Pages diagnostic flag. Existing ordinary/MEETING submissions retain their contract.
 
-## CRM and team notification
+## Static frontend API
 
-The landing posts multipart to `POST /api/v1/submissions` with `request_type`, a stable `submission_id`, email,
-personal-data consent/version, and a server-generated `page_url`. The source marker is the first line of `message`.
-MEETING supplies real name/phone; REPORT supplies email only. No fabricated contacts are used. The backend creates or
-updates the email-matched contact, creates a lead and sends its existing team notification. An email-only request must
-not erase a contact's known name/phone.
+`NEXT_PUBLIC_DIAGNOSTIC_API_URL` selects the Go backend. With an empty value, the original same-origin Next.js API is
+used. The browser bridge maps the existing calls to `/api/v1/diagnostic`:
 
-`message` is limited to 250 Unicode codepoints. Its required source, type, snapshot ID, rule version and selected Moscow
-date/time survive compaction. Remaining space is shared across company, position, profile and segment. The full
-immutable snapshot remains in the landing; the CRM message is a summary.
+| Method and suffix | Contract |
+| --- | --- |
+| `POST /session` | Empty JSON object; returns `{token}`. Exact allowed Origin is required. |
+| `POST /complete` | `{answers,confirmConflict}`; returns `{status,result,snapshotId,answers}`, validation 400 or confirmation 409. |
+| `GET /result` | Owned saved result; optional `X-Result-Version` selects an immutable snapshot. |
+| `GET /pdf` | Owned PDF of that version; optional `X-Result-Version`; download window is 24 hours. |
+| `POST /requests` | Existing camelCase REPORT/MEETING intake, consent and stable idempotency key. |
+| `GET /requests?id=...` | `{requestId,pdfStatus,emailStatus,submissionStatus}` for an owned request. |
+| `POST /events` | Allowlisted event/step only, no contacts or free text. |
+| `GET /statistics` | Public disabled-state response until the research aggregate release is approved. |
+| `GET /demo` | Public sample; never persisted as a respondent. |
 
-The `SUBMISSIONS_REPORT_EMAIL_ONLY=true` capability flag must be enabled only with the compatible backend. The packaged
-configuration requires it so REPORT cannot silently skip CRM delivery.
+Private calls use a random per-visitor Bearer token. The browser keeps it in sessionStorage with an in-memory fallback;
+Go stores only its owner hash. This is not a shared API secret. Calls omit cross-origin cookies. A rejected token is
+cleared without automatically replaying a write. CORS allows exact configured origins and the explicit request headers.
+Reports and PDFs use no-store responses; IDs alone grant no access.
 
-## Respondent PDF email
+The Go engine implements `tf-ai-v4`; no scoring moves into the browser. Snapshot, normalized answers and rule version
+are persisted together. Web, PDF and lead summary use that version. The PDF template has its own cache version and
+embedded Suisse fonts. Unsupported glyphs are explicitly annotated rather than silently removed.
 
-The existing email job waits for the immutable PDF to be ready and posts multipart to `POST /api/v1/report-emails` on
-the same backend:
+## Durable delivery
 
-- `submission_id`: the stable local request ID;
-- `email`: the respondent address;
-- `personal_data_consent=true` and the request's saved `consent_version`;
-- `file`: `ai-diagnostic.pdf`, `application/pdf`, at most 5 MiB.
+PostgreSQL stores sessions, immutable snapshots, requests, jobs and privacy-safe events. The migration is applied
+explicitly. With no diagnostic DB configured the application starts normally and these new private routes return 503;
+existing endpoints are retained. The Go worker runs through the application's Fx lifecycle.
 
-`Authorization: Bearer <REPORT_EMAIL_API_TOKEN>` is mandatory. The shared token has at least 32 printable ASCII
-characters without spaces; surrounding whitespace is trimmed. It belongs only in backend and landing web/worker
-runtime secrets. The API validates the recipient, consent, request body size and PDF. This operation sends the PDF
-synchronously through the existing backend mail transport and does not create another CRM lead or team notification. The
-landing no longer uses direct SMTP for respondent email.
+REPORT requires email/consent and creates independent PDF, respondent-email and CRM jobs. MEETING additionally requires
+the contact fields and a valid Russian working date/Moscow time. Repeating an identical intake key returns the original
+request; changing the payload under that key is rejected. Email waits for its PDF; CRM does not depend on SMTP success.
 
-Configure the backend's existing mail sender plus the new token. The team recipient remains `RECIPIENT_EMAIL`; the
-respondent email overrides the recipient only for the report-email message. Existing team notifications retain their
-configured recipient.
+The worker calls the existing Go `ReportEmails` and `Submissions` services internally. The browser never calls the
+shared-token `/report-emails` endpoint. The team recipient stays `RECIPIENT_EMAIL`; only the respondent message overrides
+its recipient. Email-only REPORT must not erase a contact's known name/phone. CRM messages are bounded summaries with
+source/type/snapshot/rule version and meeting date/time; contacts/free text are excluded from analytics and URLs.
 
-## Acknowledgements and retries
+PDF work retries at most three attempts. Expired external-delivery leases become uncertain; they are not automatically
+replayed because the side effect may already have occurred. SMTP success confirms acceptance, not inbox arrival.
+Returned submission IDs are correlation references, not an upstream deduplication guarantee. Reconcile uncertain
+deliveries before an operator retries them. Backups, retention and operational recovery need deployment runbooks.
 
-For CRM, a successful HTTP response with a nonempty `submission_id` is recorded as sent. `502 processing_failed` with an
-ID is uncertain: the ID is assigned before CRM processing completes. Returned IDs are retained for reconciliation.
+## Legacy Next.js adapter
 
-For respondent email, only a successful HTTP response with `status=success` and the exact local `submission_id` is sent.
-It confirms SMTP acceptance, not delivery to the inbox. Validation/size errors fail; authentication errors block. A
-malformed/mismatched acknowledgement, timeout or backend error is uncertain because mail may already have been accepted.
-There is no automatic resend of uncertain writes.
+The local standalone runtime still posts multipart `/api/v1/submissions` and `/api/v1/report-emails`. The latter requires
+server-only `REPORT_EMAIL_API_TOKEN` (at least 32 printable ASCII characters without spaces), saved consent/version and
+`ai-diagnostic.pdf` up to 5 MiB. Its HTTP acknowledgement must contain `status=success` and the matching `submission_id`.
+The Go bridge uses internal services instead and does not need that shared key in frontend configuration.
 
-The IDs are correlation references, not an upstream deduplication guarantee. Existing local request idempotency and job
-state prevent already completed or uncertain jobs from being sent again. PDF, respondent email and CRM keep separate
-states; failure in one delivery channel does not resend the other. The backend has no submission-status lookup, so an
-operator must reconcile an ambiguous result before retrying.
+## Verification and release boundary
 
-## Deployment and verification
+Tests cover v4 parity, validation, ownership, idempotency, independent job states and retry behavior with local doubles.
+Real disposable PostgreSQL checks cover migration, JSONB roundtrip, rollback and transaction serialization. A complete
+static browser flow exercises the actual Go engine/PDF with fake external delivery, including blocked browser storage.
 
-Production live delivery still requires PostgreSQL/migrations, a running worker, HTTPS
-`PUBLIC_URL`/`SUBMISSIONS_API_URL`, `CONSENT_VERSION`, `SUBMISSIONS_REPORT_EMAIL_ONLY=true` and the shared token.
-Backend SMTP configuration stays on the backend. The runtime checker rejects missing token or incompatible REPORT
-configuration.
-
-Automated tests use local mail/CRM doubles and mocked fetches; no real messages or leads are sent. They cover
-multipart/PDF content, recipient separation, validation, independent job states and no automatic resend. The deployed
-backend revision, runtime credentials, actual CRM lead creation and inbox delivery remain UNVERIFIED until an approved
-staging test.
+Deployment still requires the approved consent version, exact CORS origin, PostgreSQL and existing SMTP/CRM runtime
+configuration. The live deployed revision, actual CRM lead and inbox delivery remain UNVERIFIED until an approved staging
+check. See [deployment instructions](GITHUB_DEPLOYMENT.md); do not merge the backend MR automatically.

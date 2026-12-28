@@ -10,6 +10,7 @@ import {DATA} from '@/domain/diagnostic/questionnaire';
 import type {Answer, Answers} from '@/domain/diagnostic/types';
 import {track} from '@/shared/analytics';
 import {apiFetch} from '@/shared/api';
+import {sitePath} from '@/shared/deployment';
 import Select from '@/shared/Select';
 
 const empty = () => ({company: {industry: '', size: ''}}) as Answers;
@@ -429,7 +430,7 @@ export default function Questionnaire() {
 					) : (
 						<a
 							className="button secondary"
-							href="/"
+							href={sitePath('/')}
 						>
 							На главную
 						</a>

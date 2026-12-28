@@ -1,55 +1,61 @@
 # GitHub deployment
 
-Repository: https://github.com/samir-dzhafari/technofacture-ai-landing.
+Source: https://github.com/samir-dzhafari/technofacture-ai-landing.
+Pages: https://samir-dzhafari.github.io/technofacture-ai-landing/.
 
-## CI and environment
+## CI and secrets
 
-The `CI` workflow installs the lockfile with Node 22, runs type/style checks and unit tests, then builds the standalone
-Next.js app. Verification uses local delivery doubles and does not send real leads or email. Production credentials are
-not needed by this workflow and are not passed into the browser build.
+The `CI` workflow uses Node 22 and `npm ci`, runs checks/tests and a standalone Next.js build, then exports and deploys
+`out` on `main`. Verification uses local delivery doubles; it never sends real leads or email. Server secrets are not
+passed to the Pages job. `.env.example` contains safe local defaults; local env files, reports and research checkouts
+are ignored.
 
-Deployment settings belong in GitHub Actions Variables and Secrets, never committed `.env` files. `.env.example`
-contains only safe local defaults; `.env.ci`, local env files, generated reports and research checkouts are ignored.
+The main frontend's `NEXT_PUBLIC_YANDEX_CAPTCHA_CLIENT_KEY` maps to the public
+`NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY`. SMTP and CRM credentials stay in the existing Go backend.
 
-| Setting                               | Storage  | Purpose                                                           |
-| ------------------------------------- | -------- | ----------------------------------------------------------------- |
-| `PUBLIC_URL`                          | Variable | Actual public landing URL; set for the selected deployment target |
-| `SUBMISSIONS_API_URL`                 | Variable | Existing dev/prod Go backend base URL                             |
-| `NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY` | Variable | Public build-time CAPTCHA key                                     |
-| `CAPTCHA_ENABLED`                     | Variable | Keep `false` until CAPTCHA is enabled and verified                |
-| `CONSENT_VERSION`                     | Variable | Approved consent text version                                     |
-| `SUBMISSIONS_REPORT_EMAIL_ONLY`       | Variable | Set `true` after deploying the compatible backend                 |
-| `DATABASE_URL`                        | Secret   | PostgreSQL for the current Next.js API and worker                 |
-| `REPORT_EMAIL_API_TOKEN`              | Secret   | Shared with the new Go PDF-email endpoint; server-only            |
-| `YANDEX_CAPTCHA_SERVER_KEY`           | Secret   | Server-side CAPTCHA verification; never a public build variable   |
+| Actions variable | Purpose |
+| --- | --- |
+| `PAGES_DIAGNOSTIC_ENABLED` | `false` publishes the explicit preview; `true` enables the Go API bridge. |
+| `DIAGNOSTIC_API_URL` | HTTPS base URL of the deployed Go backend; falls back to `SUBMISSIONS_API_URL`. |
+| `SUBMISSIONS_API_URL` | Existing dev/prod backend URL, also used by legacy Next.js runtime configuration. |
+| `NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY` | Public CAPTCHA key, required only when enabled. |
+| `CAPTCHA_ENABLED` | Keep `false` until both the backend verifier and the public widget/domain are configured. |
 
-The main frontend's `NEXT_PUBLIC_YANDEX_CAPTCHA_CLIENT_KEY` maps to this project's
-`NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY`. Only the relevant backend URL and CAPTCHA settings are copied from the read-only
-reference; SMTP stays on the Go backend. PostgreSQL, the new report-email token and the approved consent version are not
-supplied by that frontend's environment.
+`actions/configure-pages` supplies `PUBLIC_URL` and `NEXT_PUBLIC_BASE_PATH`. Every public value is baked into the static
+build; changing it requires a new deployment. PostgreSQL, SMTP, CRM and CAPTCHA server keys belong in backend runtime
+configuration, not in public variables or JavaScript.
 
-Production runtime also requires `DELIVERY_MODE=live`, `ALLOW_LOCAL_STORAGE=false`, a running worker and applied
-migrations. The same runtime secrets must be injected into web and worker. `scripts/check-runtime-env.mjs` verifies
-configuration without sending external requests.
+## Preview currently published
 
-## GitHub Pages boundary
+`PAGES_DIAGNOSTIC_ENABLED=false` is the current repository setting. The export includes home, demo and privacy;
+diagnostic/result pages identify the unavailable workflow. Tracking and intake forms are disabled. The demo PDF action
+uses browser printing. This mode does not call either the Next.js or Go diagnostic API.
 
-GitHub Pages serves static HTML, CSS and JavaScript. The current project also implements `/api/diagnostic`,
-`/api/result`, `/api/pdf`, `/api/requests`, session ownership, snapshot persistence and PDF generation inside Next.js.
-The existing Go backend implements submissions and the new respondent-email endpoint, not these diagnostic APIs.
+`npm run build:pages` builds an isolated tree under `tmp/pages-build` and writes `out`. It removes API routes only from
+that copy; the full local Next.js application is retained. The export is noindex and robots-disallowed while it serves
+as a review deployment.
 
-A full Pages deployment therefore requires moving those server capabilities to the existing Go backend and adapting the
-frontend contract, or providing a separate runtime for the current Next.js API. Until that is agreed, a Pages build may
-only publish an explicitly identified demonstration. It must not expose server secrets or pretend to submit real forms.
-The existing Go PDF-email feature MR must also be deployed before that endpoint is available.
+## Enable the complete Go-backed workflow
 
-## Static Pages preview
+Backend work is in `feature/ai-diagnostic-pdf-email`, MR
+https://git.develophost.ru/inner/sheverev-backend/-/merge_requests/2 targeting `dev`. The MR must be reviewed, merged and
+deployed separately; publishing this frontend does not release backend APIs.
 
-`npm run build:pages` builds an isolated route tree under `tmp/pages-build` and writes static HTML/assets to `out`. The
-full local Next.js app and its API routes remain unchanged. The export includes home, demo and privacy pages;
-diagnostic/result routes explicitly state that the server workflow is unavailable. Analytics and submission forms are
-disabled in preview. PDF on the demo page uses browser printing.
+1. Apply the backend's explicit `migrations/0001_diagnostic.sql` to its designated PostgreSQL database.
+2. Configure `DIAGNOSTIC_DATABASE_URL`, `DIAGNOSTIC_ALLOWED_ORIGINS=https://samir-dzhafari.github.io`, the approved
+   `DIAGNOSTIC_CONSENT_VERSION`, and `DIAGNOSTIC_PUBLIC_URL=https://samir-dzhafari.github.io/technofacture-ai-landing/`.
+3. Keep `DIAGNOSTIC_DELIVERY_MODE=simulated` for the first check. The Go application starts its durable worker through
+   Fx. Verify result ownership, PDF and request statuses in staging. Configure existing CRM/SMTP and set `live` only for
+   the approved delivery check. Optional CAPTCHA must agree with the frontend flag.
+4. Set `DIAGNOSTIC_API_URL` to that backend's HTTPS origin and `PAGES_DIAGNOSTIC_ENABLED=true`, then rerun the workflow
+   or push a reviewed frontend change. No Next.js server is required for this deployment.
 
-`PUBLIC_URL` and `NEXT_PUBLIC_BASE_PATH` come from `actions/configure-pages`; no server secrets are passed to this
-build. After CI verification, GitHub Actions uploads only `out` and deploys through the `github-pages` environment. The
-preview lives at https://samir-dzhafari.github.io/technofacture-ai-landing/.
+For a local export, use `PAGES_DIAGNOSTIC_ENABLED=true NEXT_PUBLIC_DIAGNOSTIC_API_URL=https://<backend> npm run build:pages`.
+The builder validates HTTPS URLs and the Pages subpath. Do not set the flag against the old deployed backend revision:
+it does not implement these routes yet. See [the API contract](BACKEND_CONTRACT.md).
+
+## Legacy standalone runtime
+
+Without `NEXT_PUBLIC_DIAGNOSTIC_API_URL`, the client keeps using the existing local Next.js API. Its DB, worker and
+delivery settings are documented in the main README. Those server processes and secrets are unnecessary for Pages
+with the Go bridge. They remain available for local comparison and regression tests.

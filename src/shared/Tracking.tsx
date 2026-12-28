@@ -1,16 +1,21 @@
 'use client';
 import {useEffect} from 'react';
 
+import {usePathname} from 'next/navigation';
+
 import {track} from './analytics';
 import {normalizePathname} from './deployment';
 
 export default function Tracking() {
-	useEffect(() => {
-		const path = normalizePathname(window.location.pathname);
+	const path = normalizePathname(usePathname());
 
+	useEffect(() => {
 		if (path === '/') track('landing_view');
 
 		if (path === '/result') track('result_view');
+	}, [path]);
+
+	useEffect(() => {
 		try {
 			const params = new URLSearchParams(window.location.search);
 			const current = Object.fromEntries(

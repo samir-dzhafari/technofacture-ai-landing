@@ -144,7 +144,7 @@ The app is locally reviewable; release remains gated on external inputs and veri
 6. Configure staging authentication at the reverse proxy and verify public indexing only after release. Check Search
    Console/Webmaster and actual field metrics after publishing.
 
-No commit, push or deployment is included.
+The GitHub Pages review deployment is available; live backend release and delivery checks remain separate.
 
 Live intake additionally requires `NEXT_PUBLIC_YANDEX_CAPTCHA_SITE_KEY` at build time and `YANDEX_CAPTCHA_SERVER_KEY` at
 runtime. The widget loads only within the request form when configured. Tokens are verified server-side and are excluded
@@ -173,3 +173,8 @@ cases. Template cache versions are independent of immutable v4 calculation snaps
 
 Source and CI are hosted at https://github.com/samir-dzhafari/technofacture-ai-landing. See
 [GitHub deployment](docs/GITHUB_DEPLOYMENT.md) for variable/secret mapping and the Pages/server boundary.
+
+The published Pages preview uses `PAGES_DIAGNOSTIC_ENABLED=false`. The complete static workflow targets the Go backend
+in [MR !2](https://git.develophost.ru/inner/sheverev-backend/-/merge_requests/2). After that backend and its PostgreSQL
+migration are deployed, set the API URL and enable the flag in Actions. Scoring, snapshots, PDF and delivery then run in
+Go; Pages needs no Next.js server. The standalone runtime described above remains available for local comparison.

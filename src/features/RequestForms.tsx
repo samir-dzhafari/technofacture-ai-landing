@@ -11,6 +11,7 @@ import formStyles from './request-forms.module.scss';
 import {apiFetch} from '@/shared/api';
 import Captcha from '@/shared/Captcha';
 import DatePicker from '@/shared/DatePicker';
+import {sitePath} from '@/shared/deployment';
 import {downloadPdf} from '@/shared/download';
 import {formatPhone, phoneCaret, validPhone} from '@/shared/phone';
 import {isRussianWorkingDay} from '@/shared/russian-working-calendar';
@@ -75,6 +76,38 @@ function validateFields(fields: Fields, type: 'REPORT' | 'MEETING') {
 }
 
 type RequestStatus = {requestId: string; pdfStatus: string; emailStatus: string; submissionStatus: string};
+type RequestRecord = {key: string; body?: string; status?: RequestStatus};
+const requestRecords = new Map<string, RequestRecord>();
+
+function readRequestRecord(storageKey: string): RequestRecord | undefined {
+	const cached = requestRecords.get(storageKey);
+
+	if (cached) return cached;
+	try {
+		const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null') as RequestRecord | null;
+
+		if (!saved || typeof saved.key !== 'string' || !saved.key) return undefined;
+
+		if (saved.body !== undefined) {
+			if (typeof saved.body !== 'string') return undefined;
+			const fields: unknown = JSON.parse(saved.body);
+
+			if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return undefined;
+		}
+		requestRecords.set(storageKey, saved);
+
+		return saved;
+	} catch {
+		return undefined;
+	}
+}
+function writeRequestRecord(storageKey: string, record: RequestRecord): void {
+	requestRecords.set(storageKey, record);
+	try {
+		sessionStorage.setItem(storageKey, JSON.stringify(record));
+	} catch {}
+}
+
 const labels: Record<string, string> = {
 	pending: 'В очереди',
 	processing: 'Обрабатывается',
@@ -149,29 +182,20 @@ export default function RequestForms({
 		});
 	}
 	useEffect(() => {
-		try {
-			const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null') as {
-				key: string;
-				body?: string;
-				status?: RequestStatus;
-			} | null;
-			key.current = saved?.key || crypto.randomUUID();
-			pendingBody.current = saved?.body || '';
-			setPending(!!saved?.body);
-			setStatus(saved?.status || null);
+		const saved = readRequestRecord(storageKey) || {key: crypto.randomUUID()};
+		key.current = saved.key;
+		pendingBody.current = saved.body || '';
+		setPending(!!saved.body);
+		setStatus(saved.status || null);
 
-			if (saved?.body) {
-				const fields = JSON.parse(saved.body) as {email: string; date?: string; time?: string; phone?: string};
-				setEmail(fields.email);
-				setDate(fields.date || '');
-				setTime(fields.time || '');
-				setPhone(fields.phone || '');
-			}
-
-			if (!saved) sessionStorage.setItem(storageKey, JSON.stringify({key: key.current}));
-		} catch {
-			key.current = crypto.randomUUID();
+		if (saved.body) {
+			const fields = JSON.parse(saved.body) as {email?: string; date?: string; time?: string; phone?: string};
+			setEmail(fields.email || '');
+			setDate(fields.date || '');
+			setTime(fields.time || '');
+			setPhone(fields.phone || '');
 		}
+		writeRequestRecord(storageKey, saved);
 	}, [storageKey]);
 	useEffect(() => {
 		if (
@@ -181,6 +205,7 @@ export default function RequestForms({
 			)
 		)
 			return;
+		let active = true;
 		const id = setInterval(() => {
 			void apiFetch(`/api/requests?id=${encodeURIComponent(status.requestId)}`)
 				.then((r) => {
@@ -193,19 +218,20 @@ export default function RequestForms({
 				})
 				.then((value: RequestStatus) => {
 					if (value.requestId) {
-						setStatus(value);
-						try {
-							sessionStorage.setItem(
-								storageKey,
-								JSON.stringify({key: key.current, body: pendingBody.current, status: value}),
-							);
-						} catch {}
+						const record = readRequestRecord(storageKey);
+
+						if (record) writeRequestRecord(storageKey, {...record, status: value});
+
+						if (active) setStatus(value);
 					}
 				})
 				.catch(() => {});
 		}, 3000);
 
-		return () => clearInterval(id);
+		return () => {
+			active = false;
+			clearInterval(id);
+		};
 	}, [status, storageKey]);
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -263,7 +289,18 @@ export default function RequestForms({
 			}),
 		);
 		try {
-			const tracking = JSON.parse(sessionStorage.getItem('tf-ai-tracking') || '{}') as Record<string, string>;
+			let tracking: Record<string, string> = {};
+			try {
+				const stored: unknown = JSON.parse(sessionStorage.getItem('tf-ai-tracking') || '{}');
+
+				if (
+					stored &&
+					typeof stored === 'object' &&
+					!Array.isArray(stored) &&
+					Object.values(stored).every((value) => typeof value === 'string')
+				)
+					tracking = stored as Record<string, string>;
+			} catch {}
 			const serialized =
 				pendingBody.current ||
 				JSON.stringify({
@@ -276,9 +313,7 @@ export default function RequestForms({
 				});
 			pendingBody.current = serialized;
 			setPending(true);
-			try {
-				sessionStorage.setItem(storageKey, JSON.stringify({key: key.current, body: serialized}));
-			} catch {}
+			writeRequestRecord(storageKey, {key: key.current, body: serialized});
 			const response = await apiFetch('/api/requests', {
 				method: 'POST',
 				headers: {'Content-Type': 'application/json'},
@@ -288,25 +323,14 @@ export default function RequestForms({
 			if (response.status >= 400 && response.status < 500 && response.status !== 409 && response.status !== 429) {
 				pendingBody.current = '';
 				setPending(false);
-				try {
-					sessionStorage.setItem(storageKey, JSON.stringify({key: key.current}));
-				} catch {}
+				writeRequestRecord(storageKey, {key: key.current});
 			}
 			const value = (await response.json()) as RequestStatus & {error?: string};
 
 			if (!response.ok)
 				throw new Error(value.error || 'Не удалось принять запрос. Проверьте поля и попробуйте снова.');
 			setStatus(value);
-			try {
-				sessionStorage.setItem(
-					storageKey,
-					JSON.stringify({
-						key: key.current,
-						body: serialized,
-						status: value,
-					}),
-				);
-			} catch {}
+			writeRequestRecord(storageKey, {key: key.current, body: serialized, status: value});
 		} catch (e) {
 			setError(e instanceof Error ? e.message : 'Сетевая ошибка. Форма сохранена, можно повторить.');
 		} finally {
@@ -497,7 +521,7 @@ export default function RequestForms({
 							Согласен на обработку персональных данных для{' '}
 							{type === 'REPORT' ? 'получения отчёта' : 'согласования встречи'}.{' '}
 							<a
-								href="/privacy"
+								href={sitePath('/privacy')}
 								rel="noreferrer"
 								target="_blank"
 							>

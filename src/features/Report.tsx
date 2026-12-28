@@ -2,6 +2,9 @@
 
 import {useEffect, useState} from 'react';
 
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+
 import Radar from './Radar';
 import styles from './report.module.scss';
 import RequestForms from './RequestForms';
@@ -13,6 +16,7 @@ import {axisNames} from '@/domain/diagnostic/questionnaire';
 import type {Answers} from '@/domain/diagnostic/types';
 import type {Axis, DiagnosticResult} from '@/domain/diagnostic/types';
 import {apiFetch} from '@/shared/api';
+import {sitePath} from '@/shared/deployment';
 import Disclosure from '@/shared/Disclosure';
 import {downloadPdf} from '@/shared/download';
 
@@ -61,6 +65,7 @@ const transparentReportIcon = (
 );
 
 export default function Report({demo = false, captchaEnabled = false}: {demo?: boolean; captchaEnabled?: boolean}) {
+	const router = useRouter();
 	const [result, setResult] = useState<DiagnosticResult | null>(null);
 	const [answers, setAnswers] = useState<Answers | null>(null);
 	const [snapshotId, setSnapshotId] = useState('');
@@ -95,12 +100,12 @@ export default function Report({demo = false, captchaEnabled = false}: {demo?: b
 			>
 				<h1 className={styles.heading}>Не удалось открыть отчёт</h1>
 				<p role="alert">{error}</p>
-				<a
+				<Link
 					className="button"
 					href="/diagnostic"
 				>
 					К диагностике {reportIcon}
-				</a>
+				</Link>
 			</main>
 		);
 
@@ -383,7 +388,7 @@ export default function Report({demo = false, captchaEnabled = false}: {demo?: b
 				</div>
 				<a
 					className={styles.primaryLink}
-					href={demo ? '/diagnostic' : '#report-actions'}
+					href={demo ? sitePath('/diagnostic') : '#report-actions'}
 				>
 					{demo ? 'Пройти диагностику' : 'Сохранить результат'} {reportIcon}
 				</a>
@@ -405,12 +410,12 @@ export default function Report({demo = false, captchaEnabled = false}: {demo?: b
 						>
 							Скачать PDF {reportIcon}
 						</button>
-						<a
+						<Link
 							className="button secondary"
 							href="/diagnostic?edit=1"
 						>
 							Изменить ответы
-						</a>
+						</Link>
 						<button
 							className="button secondary"
 							onClick={() => setReset(true)}
@@ -437,8 +442,10 @@ export default function Report({demo = false, captchaEnabled = false}: {demo?: b
 								<button
 									className="button"
 									onClick={() => {
-										sessionStorage.removeItem('tf-ai-v4-draft');
-										window.location.assign('/diagnostic');
+										try {
+											sessionStorage.removeItem('tf-ai-v4-draft');
+										} catch {}
+										router.push('/diagnostic');
 									}}
 								>
 									Начать заново
